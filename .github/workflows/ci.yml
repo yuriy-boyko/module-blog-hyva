@@ -35,7 +35,7 @@ jobs:
     outputs:
       matrix: ${{ steps.supported-version.outputs.matrix }}
     steps:
-      - uses: graycoreio/github-actions-magento2/supported-version@v9.5.0
+      - uses: graycoreio/github-actions-magento2/supported-version@v10.0.1
         id: supported-version
         with:
           project: ecosystem
@@ -51,7 +51,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v9.5.0
+      - uses: graycoreio/github-actions-magento2/setup-magento@v10.0.1
         id: setup-magento
         with:
           php-version: ${{ matrix.php }}
@@ -72,7 +72,7 @@ jobs:
         working-directory: ${{ steps.setup-magento.outputs.path }}
         run: composer require "$(jq -r .name "$GITHUB_WORKSPACE/composer.json"):@dev" --no-install
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@v9.5.0
+      - uses: graycoreio/github-actions-magento2/cache-magento@v10.0.1
         with:
           composer_cache_key: ${{ matrix.magento }}
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -83,7 +83,7 @@ jobs:
         env:
           COMPOSER_MIRROR_PATH_REPOS: 1
 
-      - uses: graycoreio/github-actions-magento2/setup-di-compile@v9.5.0
+      - uses: graycoreio/github-actions-magento2/setup-di-compile@v10.0.1
         with:
           path: ${{ steps.setup-magento.outputs.path }}
 
