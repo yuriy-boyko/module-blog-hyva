@@ -1,0 +1,51 @@
+name: Main module
+description: >-
+  Checks out mage-os/module-blog for a job. A change that needs both packages uses the same branch name in both
+  repositories; every other branch is tested with the main module's default branch.
+inputs:
+  inside-workspace:
+    description: Leave it in the directory "blog" of the workspace, where the containers of the job can read it
+    default: 'false'
+outputs:
+  repository:
+    description: The Composer repository to add, as JSON
+    value: ${{ steps.repository.outputs.json }}
+runs:
+  using: composite
+  steps:
+    - name: Find the branch
+      id: branch
+      shell: bash
+      env:
+        REPOSITORY: ${{ github.repository_owner }}/module-blog
+        BRANCH: ${{ github.head_ref || github.ref_name }}
+      run: |
+        echo "repository=$REPOSITORY" >> "$GITHUB_OUTPUT"
+        if git ls-remote --exit-code "https://github.com/$REPOSITORY" "refs/heads/$BRANCH"; then
+          echo "ref=refs/heads/$BRANCH" >> "$GITHUB_OUTPUT"
+        fi
+
+    - uses: actions/checkout@v7
+      with:
+        repository: ${{ steps.branch.outputs.repository }}
+        ref: ${{ steps.branch.outputs.ref }}
+        path: blog
+        persist-credentials: false
+
+    # A branch name does not satisfy this package's version constraint, so it is installed as its last release.
+    - name: Describe the Composer repository
+      id: repository
+      shell: bash
+      env:
+        INSIDE: ${{ inputs.inside-workspace }}
+      run: |
+        DIR="$GITHUB_WORKSPACE/blog"
+        # Inside this package's directory the checks of this package would read it too.
+        if [ "$INSIDE" != true ]; then
+          mv "$DIR" "$RUNNER_TEMP/blog"
+          DIR="$RUNNER_TEMP/blog"
+        fi
+        JSON=$(jq -c --arg url "$DIR" \
+          '{type: "path", url: $url, options: {versions: {"mage-os/module-blog": .["."]}}}' \
+          "$DIR/.release-please-manifest.json")
+        echo "json=$JSON" >> "$GITHUB_OUTPUT"

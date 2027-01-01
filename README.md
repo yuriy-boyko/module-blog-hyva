@@ -55,10 +55,11 @@ the upstream path exactly.
 
 ### The menu entry
 
-`MageOS_Blog` puts its storefront link in `top.links`, which Hyvä does not define — the
-`referenceBlock` matches nothing and is dropped without error, leaving a Hyvä store with no
-route into the blog. [`Plugin/Hyva/Theme/Service/Navigation.php`](Plugin/Hyva/Theme/Service/Navigation.php)
-adds a top-level **Blog** entry to the Hyvä menu instead, gated on `mageos_blog/general/enabled`.
+`MageOS_Blog` builds the **Blog** entry of the main menu, with the categories that have **Include in Menu** below it, and
+adds it to the Luma menu. Hyvä has a menu of its own, so
+[`Plugin/Hyva/Theme/Service/Navigation.php`](Plugin/Hyva/Theme/Service/Navigation.php) adds the same entry there. It is
+off by default: switch it on with **Show in Main Menu** (`mageos_blog/general/show_in_menu`). Hyvä's standard menu shows
+one level below **Blog**.
 
 ## What is overridden
 
@@ -74,7 +75,8 @@ Plus two partials this module owns: `post/cards.phtml` (the shared card grid) an
 `post/pagination.phtml`.
 
 Not overridden, deliberately: `post/head-meta.phtml` and `post/jsonld.phtml` emit no markup, and
-`sidebar/container.phtml` is not rendered by any layout in `MageOS_Blog`.
+the sidebar and archive templates are plain HTML that works on Hyvä as it is. This package only
+styles them.
 
 ## Styling
 
@@ -93,6 +95,7 @@ identically here, and the two stylesheets stay diffable as the design changes.
 | `page.css` | container, context header, pagination, empty state |
 | `post.css` | post detail, body, tags, share, related |
 | `widget.css` | the six storefront widgets |
+| `sidebar.css` | the sidebar and the archive page |
 
 The design tokens are ported verbatim and are the intended way to restyle:
 `.mageos-blog-related-posts` shrinks the card purely by reassigning `--mageos-blog-text` and
@@ -122,6 +125,11 @@ composer test          # unit + phpstan + cs-fixer + phpcs
 Hyvä's packages are open source and install from the GitHub repositories listed in
 `composer.json`, so no licence credentials are needed, and PHPStan checks the plugin against the
 real `Hyva\…` classes.
+
+The browser tests of the main module run in this package's CI on the Hyvä default theme, on a desktop, tablet and phone
+screen. To run them on your own Hyvä shop, see
+[`Test/e2e/README.md`](https://github.com/mage-os-lab/module-blog/blob/main/Test/e2e/README.md). A change that needs both
+packages uses the same branch name in both repositories: the CI then tests them together.
 
 ## Licence
 

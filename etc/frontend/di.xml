@@ -5,6 +5,14 @@
         <plugin name="MageOS_BlogHyva_Plugin_Hyva_Theme_Service_Navigation"
                 type="MageOS\BlogHyva\Plugin\Hyva\Theme\Service\Navigation" sortOrder="1" disabled="false"/>
     </type>
+    <type name="Hyva\Theme\Block\ViewModelCacheTagsBlock">
+        <plugin name="MageOS_BlogHyva_Plugin_Hyva_Theme_Block_ViewModelCacheTagsBlock"
+                type="MageOS\BlogHyva\Plugin\Hyva\Theme\Block\ViewModelCacheTagsBlock"/>
+    </type>
+    <type name="Hyva\Theme\ViewModel\Navigation">
+        <plugin name="MageOS_BlogHyva_Plugin_Hyva_Theme_ViewModel_Navigation"
+                type="MageOS\BlogHyva\Plugin\Hyva\Theme\ViewModel\Navigation"/>
+    </type>
     <!--
         Registering here does two jobs: view files at the SAME relative path as
         MageOS_Blog override it on Hyvä themes, and `hyva:config:generate` adds
