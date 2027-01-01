@@ -22,10 +22,9 @@ $avatarUrl = $viewModel->getAvatarUrl();
 $bio = $viewModel->getBio();
 
 $links = array_filter([
-    ['label' => __('Email'), 'url' => $viewModel->getEmail(), 'mailto' => true],
-    ['label' => __('Twitter'), 'url' => $viewModel->getTwitter(), 'mailto' => false],
-    ['label' => __('LinkedIn'), 'url' => $viewModel->getLinkedin(), 'mailto' => false],
-    ['label' => __('Website'), 'url' => $viewModel->getWebsite(), 'mailto' => false],
+    ['label' => __('Twitter'), 'url' => $viewModel->getTwitter()],
+    ['label' => __('LinkedIn'), 'url' => $viewModel->getLinkedin()],
+    ['label' => __('Website'), 'url' => $viewModel->getWebsite()],
 ], static fn (array $link): bool => $link['url'] !== null && $link['url'] !== '');
 ?>
 <div class="mageos-blog mageos-blog-container">
@@ -45,17 +44,11 @@ $links = array_filter([
         <?php if ($links !== []): ?>
             <div class="mageos-blog-share">
                 <?php foreach ($links as $link): ?>
-                    <?php if ($link['mailto']): ?>
-                        <a href="mailto:<?= $escaper->escapeUrl((string) $link['url']); ?>">
-                            <?= $escaper->escapeHtml($link['label']); ?>
-                        </a>
-                    <?php else: ?>
-                        <a href="<?= $escaper->escapeUrl((string) $link['url']); ?>"
-                           rel="noopener noreferrer"
-                           target="_blank">
-                            <?= $escaper->escapeHtml($link['label']); ?>
-                        </a>
-                    <?php endif; ?>
+                    <a href="<?= $escaper->escapeUrl((string) $link['url']); ?>"
+                       rel="noopener noreferrer"
+                       target="_blank">
+                        <?= $escaper->escapeHtml($link['label']); ?>
+                    </a>
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>
@@ -70,5 +63,14 @@ $links = array_filter([
             ->setData('posts', $posts)
             ->setData('view_model', $viewModel)
             ->toHtml(); ?>
+        <?php $totalPages = $viewModel->getTotalPages(); ?>
+        <?php if ($totalPages > 1): ?>
+            <?= /** @noEscape */ $block->getLayout()
+                ->createBlock(Template::class)
+                ->setTemplate('MageOS_BlogHyva::post/pagination.phtml')
+                ->setData('view_model', $viewModel)
+                ->setData('total_pages', $totalPages)
+                ->toHtml(); ?>
+        <?php endif; ?>
     <?php endif; ?>
 </div>
