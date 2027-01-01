@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!-- Settings of the shop the browser tests run on (setup:performance:generate-fixtures). -->
+<config>
+    <profile>
+        <configs>
+            <config>
+                <path>mageos_blog/general/enabled</path>
+                <scope>default</scope>
+                <scopeId>0</scopeId>
+                <value>1</value>
+            </config>
+            <config>
+                <path>design/theme/theme_id</path>
+                <scope>default</scope>
+                <scopeId>0</scopeId>
+                <value>Hyva/default</value>
+            </config>
+        </configs>
+    </profile>
+</config>

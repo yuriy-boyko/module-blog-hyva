@@ -87,6 +87,178 @@ jobs:
         with:
           path: ${{ steps.setup-magento.outputs.path }}
 
+  e2e:
+    name: Browser tests (${{ matrix.magento }})
+    needs: compute_matrix
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.compute_matrix.outputs.matrix) }}
+    services: ${{ matrix.services }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: blog-hyva
+          persist-credentials: false
+
+      # The tests belong to the main module. A change that needs both packages uses the same branch
+      # name in both repositories; every other branch is tested with the main module's default branch.
+      - name: Find the branch of the main module
+        id: blog
+        env:
+          REPOSITORY: ${{ github.repository_owner }}/module-blog
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          echo "repository=$REPOSITORY" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code "https://github.com/$REPOSITORY" "refs/heads/$BRANCH"; then
+            echo "ref=refs/heads/$BRANCH" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ steps.blog.outputs.repository }}
+          ref: ${{ steps.blog.outputs.ref }}
+          path: blog
+          persist-credentials: false
+
+      - uses: graycoreio/github-actions-magento2/setup-magento@v10.0.1
+        id: setup-magento
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v${{ matrix.composer }}
+          mode: extension
+          magento_version: ${{ matrix.magento }}
+          magento_repository: ${{ matrix.repository }}
+
+      # A branch name does not satisfy this package's version constraint, so the main module is
+      # installed as its last release.
+      - name: Add the repositories
+        working-directory: ${{ steps.setup-magento.outputs.path }}
+        run: |
+          for url in $(jq -r '.repositories[] | select(.type == "git") | .url' "$GITHUB_WORKSPACE/blog-hyva/composer.json"); do
+            composer config "repositories.$(basename "$url" .git)" git "$url"
+          done
+          for name in default-theme base-layout-reset email-module order-cancellation-webapi; do
+            composer config "repositories.magento2-$name" git "https://github.com/hyva-themes/magento2-$name.git"
+          done
+          composer config repositories.blog "$(jq -c --arg url "$GITHUB_WORKSPACE/blog" \
+            '{type: "path", url: $url, options: {versions: {"mage-os/module-blog": .["."]}}}' \
+            "$GITHUB_WORKSPACE/blog/.release-please-manifest.json")"
+          composer config repositories.blog-hyva path "$GITHUB_WORKSPACE/blog-hyva"
+
+      # The last two are also in the CI of the main module, with the reasons.
+      - name: Require the extension and the Hyvä theme
+        working-directory: ${{ steps.setup-magento.outputs.path }}
+        run: >-
+          composer require --no-install -W
+          'mage-os/module-blog-hyva:@dev' mage-os/module-blog hyva-themes/magento2-default-theme
+          'spomky-labs/aes-key-wrap:^7.0' 'colinmollenhour/cache-backend-file:!=1.4.9'
+
+      - uses: graycoreio/github-actions-magento2/cache-magento@v10.0.1
+        with:
+          composer_cache_key: hyva-e2e | ${{ matrix.magento }}
+          working-directory: ${{ steps.setup-magento.outputs.path }}
+
+      - name: Composer install
+        working-directory: ${{ steps.setup-magento.outputs.path }}
+        run: composer install --no-interaction --no-progress
+        env:
+          COMPOSER_MIRROR_PATH_REPOS: 1
+
+      - uses: graycoreio/github-actions-magento2/setup-install@v10.0.1
+        with:
+          services: ${{ toJSON(matrix.services) }}
+          path: ${{ steps.setup-magento.outputs.path }}
+          container_id: ${{ job.services['php-fpm'].id }}
+
+      - uses: graycoreio/github-actions-magento2/configure-service-nginx@v10.0.1
+        with:
+          container_id: ${{ job.services.nginx.id }}
+          magento_path: _ghamagento
+
+      # The tests sign in to the REST API as admin, which these modules refuse without a second factor.
+      - name: Find the two-factor modules
+        id: shop
+        working-directory: ${{ steps.setup-magento.outputs.path }}
+        run: |
+          MODULES=$(grep -oE "'(MageOS_PasskeyAuth|Magento_AdminAdobeImsTwoFactorAuth|Magento_TwoFactorAuth)'" app/etc/config.php | tr -d "'" | tr '\n' ' ' || true)
+          echo "tfa_modules=$MODULES" >> "$GITHUB_OUTPUT"
+
+      - uses: graycoreio/github-actions-magento2/run-magento-command@v10.0.1
+        if: steps.shop.outputs.tfa_modules != ''
+        with:
+          container_id: ${{ job.services['php-fpm'].id }}
+          path: ${{ steps.setup-magento.outputs.path }}
+          command: module:disable ${{ steps.shop.outputs.tfa_modules }}
+
+      - uses: graycoreio/github-actions-magento2/run-magento-command@v10.0.1
+        with:
+          container_id: ${{ job.services['php-fpm'].id }}
+          path: ${{ steps.setup-magento.outputs.path }}
+          command: |
+            setup:performance:generate-fixtures /var/www/html/blog-hyva/.github/e2e/shop.xml
+            hyva:config:generate
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: blog/package-lock.json
+
+      - name: Build the styles of the theme
+        working-directory: ${{ steps.setup-magento.outputs.path }}/vendor/hyva-themes/magento2-default-theme/web/tailwind
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run build
+          grep -q 'mageos-blog-pagination' ../css/styles.css
+
+      - uses: graycoreio/github-actions-magento2/run-magento-command@v10.0.1
+        with:
+          container_id: ${{ job.services['php-fpm'].id }}
+          path: ${{ steps.setup-magento.outputs.path }}
+          command: |
+            indexer:reindex
+            setup:static-content:deploy -f
+            cache:flush
+
+      - name: Hand the generated files back to php-fpm
+        env:
+          PHP_FPM: ${{ job.services['php-fpm'].id }}
+        run: docker exec -w /var/www/html/_ghamagento "$PHP_FPM" chown -R www-data:www-data var generated pub/static pub/media
+
+      # Without this the tests would also pass on Luma.
+      - name: Check that the blog is shown in the Hyvä theme
+        run: curl -sSf http://localhost/blog | grep -q '/frontend/Hyva/default/'
+
+      - name: Install Playwright
+        working-directory: blog
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+
+      - name: Run the browser tests
+        working-directory: blog
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost/
+          MAGENTO_ADMIN_USER: admin
+          MAGENTO_ADMIN_PASSWORD: admin123
+        run: npx playwright test --config Test/e2e
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: browser-tests-${{ strategy.job-index }}
+          path: |
+            blog/Test/e2e/playwright-report
+            blog/Test/e2e/test-results
+            ${{ steps.setup-magento.outputs.path }}/var/log
+            ${{ steps.setup-magento.outputs.path }}/var/report
+          retention-days: 3
+          if-no-files-found: ignore
+
   templates:
     name: Template lint
     runs-on: ubuntu-22.04

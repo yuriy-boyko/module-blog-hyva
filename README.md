@@ -125,8 +125,10 @@ Hyvä's packages are open source and install from the GitHub repositories listed
 `composer.json`, so no licence credentials are needed, and PHPStan checks the plugin against the
 real `Hyva\…` classes.
 
-The main module's browser tests also run on a Hyvä shop, on a desktop, tablet and phone screen. Run them after a CSS or
-template change: [`Test/e2e/README.md`](https://github.com/mage-os-lab/module-blog/blob/main/Test/e2e/README.md).
+The browser tests of the main module run in this package's CI on the Hyvä default theme, on a desktop, tablet and phone
+screen. To run them on your own Hyvä shop, see
+[`Test/e2e/README.md`](https://github.com/mage-os-lab/module-blog/blob/main/Test/e2e/README.md). A change that needs both
+packages uses the same branch name in both repositories: the CI then tests them together.
 
 ## Licence
 
