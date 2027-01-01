@@ -95,7 +95,6 @@ query string to bust it rather than concluding the fallback is broken.
 
 - `../module-blog` — the module this one renders. Its `CLAUDE.md` is known to be substantially
   inaccurate; trust the code.
-- `../module-blog/docs/plans/2026-08-24-pending-work.md` — upstream gaps. Two touch this module:
-  the sidebar and social share both have config and a ViewModel but no template on any theme.
-  Do not implement either here first; that would make the Hyvä storefront the reference
-  implementation for a Luma feature.
+- `../module-blog/docs/plans/2026-08-24-pending-work.md` — upstream gaps. Do not implement
+  one here first; that would make the Hyvä storefront the reference implementation for a Luma
+  feature.
