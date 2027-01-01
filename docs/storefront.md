@@ -82,11 +82,9 @@ whenever `product/related-posts.phtml` changes:
 
 ## The menu entry
 
-`mage-os/module-blog` adds its storefront link to `top.links`, a block Hyvä does not define, so
-the link silently disappears on a Hyvä theme. This module adds a **Blog** entry to the Hyvä main
-menu instead — visible in the header of every screenshot above, after *Sale*.
-
-It follows `mageos_blog/general/enabled`: turn the blog off and the entry goes with it.
+Switch on **Show in Main Menu** (`mageos_blog/general/show_in_menu`, off by default) to get a **Blog** entry in the Hyvä
+main menu, visible in the header of every screenshot above, after *Sale*. The blog categories with **Include in Menu**
+come below it as a dropdown.
 
 ## Mobile
 

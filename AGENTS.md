@@ -26,17 +26,21 @@ module's view directories ahead of the original's; an override fires only when t
 matches a template the original actually renders. A file at a path upstream does not use is
 simply never loaded — no warning. Before adding an override, confirm the upstream path exists.
 
-**The menu node has three ways to vanish.** `Plugin/Hyva/Theme/Service/Navigation.php` adds the
-Blog entry, and `Hyva\Theme\ViewModel\Navigation` discards a malformed node without erroring:
+**The menu node has three ways to vanish.** `MageOS\Blog\Model\Menu\BlogMenu` builds the nodes and
+`Plugin/Hyva/Theme/Service/Navigation.php` adds them. `Hyva\Theme\ViewModel\Navigation` discards a
+malformed node without erroring:
 
 - `removeChildrenWithoutActiveParent()` deletes any top-level child whose `is_parent_active` is
-  strictly `false`. Set it `true` or omit it.
-- `flattenTree()` keys nodes on the substring after the last hyphen, so the id needs Hyvä's
-  `…-node-<n>` shape. Ours is `blog-node-0`.
-- The topmenu block caches for an hour on the node's `identities`. A node carrying none outlives
-  the config change that should remove it.
+  strictly `false`.
+- `flattenTree()` keys nodes on the substring after the last hyphen, together with the catalog
+  categories. A blog category is `blog-node-b<n>`: with a number alone it would replace the
+  catalog category with the same ID.
+- The topmenu block caches for an hour on the node's `identities`, and with more than 200 of them
+  Hyvä keeps only its own tag. `Plugin/Hyva/Theme/ViewModel/Navigation.php` adds the blog's tags again.
+- A menu that comes from the block cache collects no tags at all, so
+  `Plugin/Hyva/Theme/Block/ViewModelCacheTagsBlock.php` puts the blog's tags on every page.
 
-`Test/Unit/Plugin/Hyva/Theme/Service/NavigationTest.php` pins all three. Keep it that way.
+`BlogMenuTest` in the main module pins the first two. Keep it that way.
 
 **`product/related-posts.phtml` must emit nothing when there are no posts** — not even a
 wrapper. Hyvä's `product-sections.phtml` skips a section on `empty(trim($sectionHtml))`, so an
@@ -95,7 +99,6 @@ query string to bust it rather than concluding the fallback is broken.
 
 - `../module-blog` — the module this one renders. Its `CLAUDE.md` is known to be substantially
   inaccurate; trust the code.
-- `../module-blog/docs/plans/2026-08-24-pending-work.md` — upstream gaps. Two touch this module:
-  the sidebar and social share both have config and a ViewModel but no template on any theme.
-  Do not implement either here first; that would make the Hyvä storefront the reference
-  implementation for a Luma feature.
+- `../module-blog/docs/plans/2026-08-24-pending-work.md` — upstream gaps. Do not implement
+  one here first; that would make the Hyvä storefront the reference implementation for a Luma
+  feature.

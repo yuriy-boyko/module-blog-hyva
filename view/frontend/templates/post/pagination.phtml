@@ -11,8 +11,7 @@ use Magento\Framework\View\Element\Template;
 /** @var ViewModelRegistry $viewModels */
 
 /**
- * Shared by post/listing.phtml and search/results.phtml, which carry identical
- * pagination in MageOS_Blog. Both ViewModels expose getCurrentPage() and
+ * Shared by the listing, search, category, tag and author pages. Their ViewModels expose getCurrentPage() and
  * getPageUrl(), so this only needs those two plus the page count.
  */
 $viewModel = $block->getData('view_model');
