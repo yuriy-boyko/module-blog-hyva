@@ -74,7 +74,8 @@ Plus two partials this module owns: `post/cards.phtml` (the shared card grid) an
 `post/pagination.phtml`.
 
 Not overridden, deliberately: `post/head-meta.phtml` and `post/jsonld.phtml` emit no markup, and
-`sidebar/container.phtml` is not rendered by any layout in `MageOS_Blog`.
+the sidebar and archive templates are plain HTML that works on Hyvä as it is. This package only
+styles them.
 
 ## Styling
 
@@ -93,6 +94,7 @@ identically here, and the two stylesheets stay diffable as the design changes.
 | `page.css` | container, context header, pagination, empty state |
 | `post.css` | post detail, body, tags, share, related |
 | `widget.css` | the six storefront widgets |
+| `sidebar.css` | the sidebar and the archive page |
 
 The design tokens are ported verbatim and are the intended way to restyle:
 `.mageos-blog-related-posts` shrinks the card purely by reassigning `--mageos-blog-text` and
