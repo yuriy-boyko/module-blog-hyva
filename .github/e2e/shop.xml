@@ -10,6 +10,12 @@
                 <value>1</value>
             </config>
             <config>
+                <path>mageos_blog/general/show_in_menu</path>
+                <scope>default</scope>
+                <scopeId>0</scopeId>
+                <value>1</value>
+            </config>
+            <config>
                 <path>design/theme/theme_id</path>
                 <scope>default</scope>
                 <scopeId>0</scopeId>

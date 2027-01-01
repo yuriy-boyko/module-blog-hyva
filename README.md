@@ -55,10 +55,11 @@ the upstream path exactly.
 
 ### The menu entry
 
-`MageOS_Blog` puts its storefront link in `top.links`, which Hyvä does not define — the
-`referenceBlock` matches nothing and is dropped without error, leaving a Hyvä store with no
-route into the blog. [`Plugin/Hyva/Theme/Service/Navigation.php`](Plugin/Hyva/Theme/Service/Navigation.php)
-adds a top-level **Blog** entry to the Hyvä menu instead, gated on `mageos_blog/general/enabled`.
+`MageOS_Blog` builds the **Blog** entry of the main menu, with the categories that have **Include in Menu** below it, and
+adds it to the Luma menu. Hyvä has a menu of its own, so
+[`Plugin/Hyva/Theme/Service/Navigation.php`](Plugin/Hyva/Theme/Service/Navigation.php) adds the same entry there. It is
+off by default: switch it on with **Show in Main Menu** (`mageos_blog/general/show_in_menu`). Hyvä's standard menu shows
+one level below **Blog**.
 
 ## What is overridden
 

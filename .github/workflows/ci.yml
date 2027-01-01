@@ -27,6 +27,11 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           extensions: bcmath, gd, intl, soap, xsl, zip
+      - uses: ./.github/actions/main-module
+        id: blog
+      - run: composer config repositories.blog "$BLOG"
+        env:
+          BLOG: ${{ steps.blog.outputs.repository }}
       - run: composer install --no-interaction --no-progress --prefer-dist
       - run: composer test # unit + phpstan + cs-fixer + phpcs
 
@@ -51,6 +56,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: ./.github/actions/main-module
+        id: blog
+
       - uses: graycoreio/github-actions-magento2/setup-magento@v10.0.1
         id: setup-magento
         with:
@@ -62,10 +70,13 @@ jobs:
 
       - name: Add the Hyvä and extension repositories
         working-directory: ${{ steps.setup-magento.outputs.path }}
+        env:
+          BLOG: ${{ steps.blog.outputs.repository }}
         run: |
           for url in $(jq -r '.repositories[] | select(.type == "git") | .url' "$GITHUB_WORKSPACE/composer.json"); do
             composer config "repositories.$(basename "$url" .git)" git "$url"
           done
+          composer config repositories.blog "$BLOG"
           composer config repositories.local path "$GITHUB_WORKSPACE"
 
       - name: Require the extension
@@ -104,25 +115,10 @@ jobs:
           path: blog-hyva
           persist-credentials: false
 
-      # The tests belong to the main module. A change that needs both packages uses the same branch
-      # name in both repositories; every other branch is tested with the main module's default branch.
-      - name: Find the branch of the main module
+      - uses: ./blog-hyva/.github/actions/main-module
         id: blog
-        env:
-          REPOSITORY: ${{ github.repository_owner }}/module-blog
-          BRANCH: ${{ github.head_ref || github.ref_name }}
-        run: |
-          echo "repository=$REPOSITORY" >> "$GITHUB_OUTPUT"
-          if git ls-remote --exit-code "https://github.com/$REPOSITORY" "refs/heads/$BRANCH"; then
-            echo "ref=refs/heads/$BRANCH" >> "$GITHUB_OUTPUT"
-          fi
-
-      - uses: actions/checkout@v7
         with:
-          repository: ${{ steps.blog.outputs.repository }}
-          ref: ${{ steps.blog.outputs.ref }}
-          path: blog
-          persist-credentials: false
+          inside-workspace: 'true'
 
       - uses: graycoreio/github-actions-magento2/setup-magento@v10.0.1
         id: setup-magento
@@ -133,10 +129,10 @@ jobs:
           magento_version: ${{ matrix.magento }}
           magento_repository: ${{ matrix.repository }}
 
-      # A branch name does not satisfy this package's version constraint, so the main module is
-      # installed as its last release.
       - name: Add the repositories
         working-directory: ${{ steps.setup-magento.outputs.path }}
+        env:
+          BLOG: ${{ steps.blog.outputs.repository }}
         run: |
           for url in $(jq -r '.repositories[] | select(.type == "git") | .url' "$GITHUB_WORKSPACE/blog-hyva/composer.json"); do
             composer config "repositories.$(basename "$url" .git)" git "$url"
@@ -144,9 +140,7 @@ jobs:
           for name in default-theme base-layout-reset email-module order-cancellation-webapi; do
             composer config "repositories.magento2-$name" git "https://github.com/hyva-themes/magento2-$name.git"
           done
-          composer config repositories.blog "$(jq -c --arg url "$GITHUB_WORKSPACE/blog" \
-            '{type: "path", url: $url, options: {versions: {"mage-os/module-blog": .["."]}}}' \
-            "$GITHUB_WORKSPACE/blog/.release-please-manifest.json")"
+          composer config repositories.blog "$BLOG"
           composer config repositories.blog-hyva path "$GITHUB_WORKSPACE/blog-hyva"
 
       # The last two are also in the CI of the main module, with the reasons.
