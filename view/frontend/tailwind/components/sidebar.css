@@ -55,7 +55,6 @@
 .mageos-blog-sidebar__item {
     margin: 0.375em 0 0;
     line-height: 1.45;
-    overflow-wrap: break-word;
 }
 
 .mageos-blog-sidebar .mageos-blog-sidebar__widget a { text-decoration: none; }

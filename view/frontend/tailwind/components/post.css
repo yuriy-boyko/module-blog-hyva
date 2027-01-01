@@ -150,6 +150,20 @@
     margin-block: 2rem;
 }
 
+/* A wide table scrolls on its own. Its cells keep whole words, or the columns would shrink to single letters. */
+.mageos-blog-post__content table { overflow-wrap: break-word; }
+
+@media (max-width: 1023px) {
+    .mageos-blog-post__content table {
+        display: block;
+        overflow-x: auto;
+    }
+}
+
+@media (min-width: 1024px) {
+    .mageos-blog-post__content:has(table) { overflow-x: auto; }
+}
+
 /* ---------------- Post footer: tags + share + related ---------------- */
 
 .mageos-blog-post__footer {
